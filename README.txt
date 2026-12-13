@@ -1,14 +1,7 @@
-MUSE Atelier – SVG vlak reliëf v4
+MUSE Atelier – lagere STL-exportresolutie
 
-Vervang de bestaande index.html in je GitHub repository door deze index.html.
-Laat overige projectbestanden, zoals logo's en fonts, staan.
+Open index.html in dezelfde omgeving als je huidige MUSE Atelier-versie of vervang hiermee het bestaande index.html-bestand in je project.
 
-Wijzigingen:
-- SVG-reliëfs gebruiken bilineaire alpha-sampling in plaats van nearest-pixel sampling.
-- De hoogte van het SVG-binnenvlak is constant en wordt niet langer gemoduleerd door de lokale letterhoogte.
-- Alleen de antialiasrand loopt geleidelijk over naar het basisoppervlak.
-- Dezelfde aanpak is toegepast op handmatig geplaatste SVG's en herhalende custom SVG-patronen.
+Aanpassing: export-raster iets grover ingesteld en rasterbudget verlaagd van 1.050.000 naar 800.000 pixels. Dit verlaagt doorgaans het aantal mesh-triangels en de slicetijd, met een beperkte mogelijke afname in fijne oppervlaktedetails. De preview-instellingen zijn ongewijzigd.
 
-Controle:
-- JavaScript module syntax gecontroleerd met node --check.
-- Browserweergave, export en fysieke print nog niet getest.
+JavaScript-syntaxis gecontroleerd. Niet getest in een browser, Bambu Studio of met een fysieke print.
