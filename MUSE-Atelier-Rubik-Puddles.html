@@ -61,6 +61,17 @@
     #sidebar::-webkit-scrollbar-track { background: transparent; }
     #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
+    .app-version {
+      margin-top: auto;
+      padding: 10px 4px 2px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .68rem;
+      letter-spacing: .04em;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
     .brand-header {
       display: flex;
       flex-direction: column;
@@ -937,6 +948,7 @@
     <button class="btn-secondary" id="exportSeparateBtn">📦 Download Losse STL's (per letter)</button>
     <p style="font-size:0.76rem;color:var(--muted);line-height:1.45;margin:2px 0 0;">⚡ De 3D-preview gebruikt een snelle resolutie. Bij STL- en STEP-export wordt automatisch de hoge geometrische resolutie opgebouwd.</p>
   </div>
+  <div class="app-version" aria-label="Appversie">MUSE Atelier · build 2026.12.14</div>
 </div>
 
 <div id="canvas-container">
