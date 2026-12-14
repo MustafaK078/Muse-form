@@ -15,7 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Cherry+Bomb+One&family=Chicle&family=DynaPuff:wght@400..700&family=Modak&family=Rubik+Bubbles&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Cherry+Bomb+One&family=Chicle&family=DynaPuff:wght@400..700&family=Modak&family=Rubik+Bubbles&family=Rubik+Puddles&display=swap');
 
     :root {
       /* Frisse, lichte & elegante studio-stijl met Jannah gouden en saliegroene accenten */
@@ -60,6 +60,17 @@
     #sidebar::-webkit-scrollbar { width: 6px; }
     #sidebar::-webkit-scrollbar-track { background: transparent; }
     #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .app-version {
+      margin-top: auto;
+      padding: 10px 4px 2px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .68rem;
+      letter-spacing: .04em;
+      text-align: center;
+      flex-shrink: 0;
+    }
 
     .brand-header {
       display: flex;
@@ -681,6 +692,7 @@
       <option value="cherry_bomb_one">Cherry Bomb One (Bol & Speels)</option>
       <option value="chicle">Chicle (Bubbly Retro Pop)</option>
       <option value="rubik_bubbles">Rubik Bubbles (Zeepbellen)</option>
+      <option value="rubik_puddles">Rubik Puddles (Vloeibaar & Speels)</option>
       <option value="modak">Modak (Super Dik & Bol)</option>
       <option value="dynapuff">DynaPuff Regular (Puffy Bellen)</option>
       <option value="dynapuff_med">DynaPuff Medium</option>
@@ -936,6 +948,7 @@
     <button class="btn-secondary" id="exportSeparateBtn">📦 Download Losse STL's (per letter)</button>
     <p style="font-size:0.76rem;color:var(--muted);line-height:1.45;margin:2px 0 0;">⚡ De 3D-preview gebruikt een snelle resolutie. Bij STL- en STEP-export wordt automatisch de hoge geometrische resolutie opgebouwd.</p>
   </div>
+  <div class="app-version" aria-label="Appversie">MUSE Atelier · build 2026.12.14</div>
 </div>
 
 <div id="canvas-container">
@@ -1033,6 +1046,7 @@
     'cherry_bomb_one': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cherrybombone/CherryBombOne-Regular.ttf',
     'chicle': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/chicle/Chicle-Regular.ttf',
     'rubik_bubbles': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/rubikbubbles/RubikBubbles-Regular.ttf',
+    'rubik_puddles': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/rubikpuddles/RubikPuddles-Regular.ttf',
     'modak': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/modak/Modak-Regular.ttf',
     'dynapuff': 'https://raw.githubusercontent.com/MustafaK078/Muse-Atelier/main/fonts/DynaPuff-Regular.ttf',
     'dynapuff_med': 'https://raw.githubusercontent.com/MustafaK078/Muse-Atelier/main/fonts/DynaPuff-Medium.ttf',
@@ -1072,6 +1086,7 @@
     { key: 'cherry_bomb_one', name: 'Cherry Bomb One', style: "font-family:'Cherry Bomb One', cursive; font-weight:800;" },
     { key: 'chicle', name: 'Chicle (Retro Pop)', style: "font-family:'Chicle', cursive; font-weight:700;" },
     { key: 'rubik_bubbles', name: 'Rubik Bubbles', style: "font-family:'Rubik Bubbles', cursive; font-weight:800;" },
+    { key: 'rubik_puddles', name: 'Rubik Puddles', style: "font-family:'Rubik Puddles', cursive; font-weight:400;" },
     { key: 'modak', name: 'Modak (Bol)', style: "font-family:'Modak', cursive; font-weight:900;" },
     { key: 'dynapuff', name: 'DynaPuff Regular', style: "font-family:'DynaPuff', cursive; font-weight:400;" },
     { key: 'dynapuff_med', name: 'DynaPuff Medium', style: "font-family:'DynaPuff', cursive; font-weight:500;" },
@@ -3104,18 +3119,19 @@
     const pad = strokePad + 4 * 0.24 + 2;
     const spanX = Math.max(1, bounds.maxX - bounds.minX + 2 * pad);
     const spanY = Math.max(1, bounds.maxY - bounds.minY + 2 * pad);
-    // Export mesh budget: a slightly coarser XY pitch reduces STL triangle count
-    // and Bambu Studio slicing time while retaining a smooth rounded FDM surface.
-    // Preview quality remains separate so interactive editing stays responsive.
+    // Export mesh budget: fewer XY samples produce substantially fewer STL triangles.
+    // The vector outline is still rasterized with antialiasing, while a 0.26-0.42 mm
+    // sampling pitch remains appropriate for the rounded FDM letter surfaces.
+    // Keep preview quality separate so interactive editing remains responsive.
     let res = highQuality
-      ? Math.max(0.28, Math.min(0.38, size / 330))
+      ? Math.max(0.23, Math.min(0.32, size / 390))
       : Math.max(0.42, Math.min(0.56, size / 210));
-    const maxRasterPixels = highQuality ? 800000 : 480000;
+    const maxRasterPixels = highQuality ? 1050000 : 480000;
     const estimatedPixels = (spanX / res) * (spanY / res);
     if (estimatedPixels > maxRasterPixels) {
       res *= Math.sqrt(estimatedPixels / maxRasterPixels);
     }
-    res = Math.min(highQuality ? 0.46 : 0.78, res);
+    res = Math.min(highQuality ? 0.40 : 0.78, res);
 
     // Ruim bereik voor puffyness / dichtheid: kan nu letters dunner maken (negatief) of juist flink dikker maken (tot +20)
     const strokeWidth = Math.max(0.05, (inflate - 2) * 0.30 + (density || 0));
