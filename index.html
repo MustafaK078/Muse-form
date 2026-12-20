@@ -595,6 +595,12 @@
       </div>
       <label style="display:flex;align-items:center;gap:6px;margin-top:6px;"><input type="checkbox" id="lockImportedAspect" checked style="width:auto;"> Verhoudingen behouden</label>
     </div>
+    <div id="importedScaleControls" style="display:none;margin-top:8px;">
+      <label for="importedScalePercent">Objectgrootte <span id="importedScalePercentVal">100</span>%</label>
+      <input type="range" id="importedScalePercent" min="10" max="300" step="5" value="100" style="width:100%;">
+      <button type="button" class="btn-secondary" id="resetImportedScale" style="width:100%;margin-top:5px;">↺ Herstel importgrootte</button>
+      <small>Vergroot of verklein het hele object. Gebruik de velden hierboven voor exacte maten.</small>
+    </div>
     <button type="button" class="btn-secondary" id="clearImportedSTL" style="width:100%;margin-top:7px;" disabled>Verwijder geïmporteerd object</button>
   </div>
 
@@ -938,6 +944,16 @@
     📋 Kopieer SQL naar Klembord
   </button>
 
+  <div class="control-group" style="background:#eef5f1;border:1px solid #b8d5c6;border-radius:8px;padding:10px;">
+    <label for="exportResolution">Exportresolutie</label>
+    <select id="exportResolution">
+      <option value="high" selected>Hoog – maximale details</option>
+      <option value="medium">Gemiddeld – kleinere bestanden</option>
+      <option value="low">Laag – minder geometrie</option>
+      <option value="draft">Zeer laag – snelle test</option>
+    </select>
+    <small>Geldt voor gegenereerde letters en bubbly SVG-objecten bij export. Lagere resolutie geeft minder detail en kleinere STL-bestanden. Geïmporteerde meshes worden niet vereenvoudigd.</small>
+  </div>
   <div class="btn-group">
     <button class="btn-primary" id="exportAllBtn">⬇️ Download Volledig STL (3D Printen)</button>
     <button class="btn-secondary" id="export3MFPartsBtn" style="width:100%;margin-top:7px;">🧩 Download 3MF met afzonderlijke onderdelen</button>
@@ -946,9 +962,9 @@
       📐 Download CAD .STEP (Voor CAD Bewerkers)
     </button>
     <button class="btn-secondary" id="exportSeparateBtn">📦 Download Losse STL's (per letter)</button>
-    <p style="font-size:0.76rem;color:var(--muted);line-height:1.45;margin:2px 0 0;">⚡ De 3D-preview gebruikt een snelle resolutie. Bij STL- en STEP-export wordt automatisch de hoge geometrische resolutie opgebouwd.</p>
+    <p style="font-size:0.76rem;color:var(--muted);line-height:1.45;margin:2px 0 0;">⚡ De 3D-preview gebruikt een snelle resolutie. Bij export wordt de gekozen exportresolutie gebruikt.</p>
   </div>
-  <div class="app-version" aria-label="Appversie">MUSE Atelier · build 2026.12.14</div>
+  <div class="app-version" aria-label="Appversie">MUSE Atelier · build 2026.12.20</div>
 </div>
 
 <div id="canvas-container">
@@ -1945,12 +1961,16 @@
     const size = new THREE.Vector3(); box.getSize(size);
     const maxDim = Math.max(size.x, size.y, size.z);
     if (!maxDim) throw new Error('Leeg 3D-model');
-    // Normaliseer de langste zijde naar 100 mm; gebruiker kan daarna exacte maten invoeren.
-    const scale = 100 / maxDim;
+    // Behoud de oorspronkelijke afmetingen; gebruiker kan daarna exacte maten invoeren.
+    const scale = 1; // Behoud de oorspronkelijke afmetingen in millimeters.
     geometry.translate(-center.x, -center.y, -box.min.z);
     geometry.scale(scale, scale, scale);
     geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
     importedSTLGeometry?.dispose(); importedSTLGeometry = geometry; importedSTLName = fileName;
+    importedScale={x:1,y:1,z:1};
+    const scalePanel=document.getElementById('importedScaleControls'); if(scalePanel) scalePanel.style.display='block';
+    const scaleSlider=document.getElementById('importedScalePercent'); if(scaleSlider) scaleSlider.value='100';
+    const scaleLabel=document.getElementById('importedScalePercentVal'); if(scaleLabel) scaleLabel.textContent='100';
     const b = geometry.boundingBox;
     importedBaseDimensions = { x: Math.max(0.01,b.max.x-b.min.x), y: Math.max(0.01,b.max.y-b.min.y), z: Math.max(0.01,b.max.z-b.min.z) };
     ['Width','Depth','Height'].forEach((key,i)=>{ const el=document.getElementById(['importedWidthMM','importedDepthMM','importedHeightMM'][i]); if(el) el.value=importedBaseDimensions[['x','y','z'][i]].toFixed(1); });
@@ -2121,11 +2141,28 @@
       importedScaleLockBusy=false;
     }
     importedScale={x:values[0]/importedBaseDimensions.x,y:values[1]/importedBaseDimensions.y,z:values[2]/importedBaseDimensions.z};
+    const percent=Math.round(100*Math.cbrt(importedScale.x*importedScale.y*importedScale.z));
+    const slider=document.getElementById('importedScalePercent');
+    if(slider) slider.value=String(Math.max(10,Math.min(300,percent)));
+    const label=document.getElementById('importedScalePercentVal');
+    if(label) label.textContent=String(percent);
     scheduleUpdateModel(true);
   }
   let importedScale={x:1,y:1,z:1};
+  function setImportedPercent(percent){
+    if(!importedSTLGeometry || !importedBaseDimensions) return;
+    const ratio=percent/100;
+    const ids=['importedWidthMM','importedDepthMM','importedHeightMM'];
+    ['x','y','z'].forEach((axis,i)=>{
+      const el=document.getElementById(ids[i]);
+      if(el) el.value=(importedBaseDimensions[axis]*ratio).toFixed(3);
+    });
+    updateImportedDimensions();
+  }
+  document.getElementById('importedScalePercent')?.addEventListener('input',e=>setImportedPercent(Number(e.target.value)));
+  document.getElementById('resetImportedScale')?.addEventListener('click',()=>setImportedPercent(100));
   ['importedWidthMM','importedDepthMM','importedHeightMM'].forEach((id,i)=>document.getElementById(id)?.addEventListener('change',()=>updateImportedDimensions(i)));
-  clearSTLButton?.addEventListener('click',()=>{importedSTLGeometry?.dispose();importedSTLGeometry=null;importedSTLName='';importedBaseDimensions=null;importedScale={x:1,y:1,z:1};if(stlStatus)stlStatus.textContent='Nog geen 3D-model geladen.';if(dimensionsPanel)dimensionsPanel.style.display='none';clearSTLButton.disabled=true;if(stlUpload)stlUpload.value='';if(threeMfUpload)threeMfUpload.value='';setDesignMode(customSvgShapes?.length?'svg':'letters');scheduleUpdateModel(true);});
+  clearSTLButton?.addEventListener('click',()=>{importedSTLGeometry?.dispose();importedSTLGeometry=null;importedSTLName='';importedBaseDimensions=null;importedScale={x:1,y:1,z:1};const sp=document.getElementById('importedScaleControls');if(sp)sp.style.display='none';if(stlStatus)stlStatus.textContent='Nog geen 3D-model geladen.';if(dimensionsPanel)dimensionsPanel.style.display='none';clearSTLButton.disabled=true;if(stlUpload)stlUpload.value='';if(threeMfUpload)threeMfUpload.value='';setDesignMode(customSvgShapes?.length?'svg':'letters');scheduleUpdateModel(true);});
   document.getElementById('svgObjectMode')?.addEventListener('change',e=>{
     svgObjectMode=e.target.value;
     if (importedSTLGeometry && svgObjectMode === 'relief') setDesignMode('imported');
@@ -3132,6 +3169,11 @@
       res *= Math.sqrt(estimatedPixels / maxRasterPixels);
     }
     res = Math.min(highQuality ? 0.40 : 0.78, res);
+    if (highQuality) {
+      const quality = document.getElementById('exportResolution')?.value || 'high';
+      const factor = { high:1, medium:1.35, low:1.8, draft:2.5 }[quality] || 1;
+      res *= factor;
+    }
 
     // Ruim bereik voor puffyness / dichtheid: kan nu letters dunner maken (negatief) of juist flink dikker maken (tot +20)
     const strokeWidth = Math.max(0.05, (inflate - 2) * 0.30 + (density || 0));
@@ -3851,7 +3893,7 @@
   });
 
   document.getElementById('exportAllBtn').addEventListener('click', () => {
-    showToast('⏳ Hoge exportkwaliteit opbouwen...', 3000);
+    showToast('⏳ Gekozen exportresolutie opbouwen...', 3000);
     updateModel(true);
     const rawName = (document.getElementById('textInput').value || 'muse_model').toLowerCase().replace(/[^a-z0-9]/g, '_');
     const safeName = rawName || 'muse_model';
@@ -3860,7 +3902,7 @@
   });
 
   document.getElementById('exportSeparateBtn').addEventListener('click', () => {
-    showToast('⏳ Hoge exportkwaliteit opbouwen...', 3000);
+    showToast('⏳ Gekozen exportresolutie opbouwen...', 3000);
     updateModel(true);
     const rawName = (document.getElementById('textInput').value || 'muse').toLowerCase().replace(/[^a-z0-9]/g, '_');
     const baseName = rawName || 'muse';
@@ -3976,7 +4018,7 @@ DATA;
   }
 
   document.getElementById('exportStepBtn').addEventListener('click', () => {
-    showToast('⏳ Hoge exportkwaliteit opbouwen...', 3000);
+    showToast('⏳ Gekozen exportresolutie opbouwen...', 3000);
     updateModel(true);
     const rawName = (document.getElementById('textInput').value || 'muse_model').toLowerCase().replace(/[^a-z0-9]/g, '_');
     const safeName = rawName || 'muse_model';
